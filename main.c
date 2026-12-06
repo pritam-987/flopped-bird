@@ -1,4 +1,5 @@
 #include "include/raylib.h"
+#include <stdbool.h>
 #include <time.h>
 
 #define SCREEN_WIDTH 800
@@ -15,17 +16,24 @@ typedef struct{
     Rectangle top;
     Rectangle bot;
     bool active;
+    bool canCount;
 }Pole ;
 
 bool pause = true;
+bool CanApplyGravity = true;
 float gravity = 5.6f;
 bool gameOver = false;
 int score = 0;
+
+Circle player = {
+    .radius = 10,
+};
 
 Pole poles[10]= {0};
 
 void InitPoles(void);
 void DrawPoles(void);
+void ResetGame(void);
 
 int main(void){
 
@@ -37,9 +45,6 @@ int main(void){
 
     InitPoles();
 
-    Circle player = {
-        .radius = 10,
-    };
 
     player.x = player.radius + (SCREEN_WIDTH / 2.0f);
     player.y = player.radius + (SCREEN_HEIGHT / 2.0f);
@@ -60,53 +65,76 @@ int main(void){
         } 
         
         if (!pause) {
-            player.y += gravity ; 
+            if (CanApplyGravity) player.y += gravity ; 
             if (IsKeyDown(KEY_SPACE)) player.y -= 11.2f;
 
             for (int i = 0; i < 10; i++){
-                    poles[i].bot.x -= 1;
-                    poles[i].top.x -= 1;
+                poles[i].bot.x -= 1;
+                poles[i].top.x -= 1;
 
-                    int height = GetRandomValue(100, 379);
-                    
-                    if (poles[i].bot.x + poles[i].bot.width < 0){
-                        int x = SCREEN_WIDTH + 150;
+                int height = GetRandomValue(100, 379);
+                
+                if (poles[i].bot.x + poles[i].bot.width < 0){
+                    int x = SCREEN_WIDTH + 150;
 
-                        poles[i].bot.x = x;
-                        poles[i].bot.y = height + 150;
-                        poles[i].bot.height = SCREEN_HEIGHT - (height + 150);
+                    poles[i].bot.x = x;
+                    poles[i].bot.y = height + 150;
+                    poles[i].bot.height = SCREEN_HEIGHT - (height + 150);
 
-                        poles[i].top.x = x;
-                        poles[i].top.y = 0;
-                        poles[i].top.height = height;
-                    }
+                    poles[i].top.x = x;
+                    poles[i].top.y = 0;
+                    poles[i].top.height = height;
+                }
 
-                    if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].top)) gameOver = true;
-                    if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].bot)) gameOver = true;
-                    if ( player. x + player.radius > poles[i].bot.x + poles[i].bot.width) score ++;
+                if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].top)) gameOver = true;
+                if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].bot)) gameOver = true;
+            }
+            for (int i=0; i < 10; i++){
+                if ((poles[i].bot.x < player.x) && poles[i].canCount) {
+                    score ++;
+                    poles[i].canCount = false;
                 }
             }
+            
+        }
+
+        if (gameOver){
+            pause = true;
+            CanApplyGravity = true;
+
+            if (IsKeyDown(KEY_R)) {
+                ResetGame();
+            }
+        }
+
 
         //draw 
         BeginDrawing();
-            ClearBackground(RAYWHITE);
+        ClearBackground(RAYWHITE);
 
 
-            DrawPoles();
-            DrawCircle(player.x, player.y, player.radius, BLUE);
-            if (pause){
-                DrawText("paused", 10, 10, 30, GREEN);
-            }
-            if (gameOver){
-                DrawText("game over", 60, 10, 30, GREEN);
+        DrawPoles();
+        DrawCircle(player.x, player.y, player.radius, BLUE);
+        if (!gameOver)
+        if (pause){
+            DrawText("paused", 10, 10, 30, GREEN);
         }
-            
+        if (gameOver){
+            DrawText("game over", 60, 10, 30, GREEN);
+        }
+
+        if (!pause && !gameOver) {
+            DrawText(TextFormat("%i", score), 60, 10, 30, GREEN);
+        }
+        
 
         EndDrawing();
     }
 
     return 0;
+
 }
+
 void InitPoles(void){
 
     for (int i = 0; i < 10; i++){
@@ -123,13 +151,29 @@ void InitPoles(void){
                 20, height
             };
            poles[i].active = true;
-        }
+           poles[i].canCount = true;
     }
+}
+
+
 void DrawPoles(void){
     for (int i = 0; i < 10; i++){
-            if (poles[i].active){
-                DrawRectangle(poles[i].bot.x, poles[i].bot.y, poles[i].bot.width, poles[i].bot.height, GREEN);
-                DrawRectangle(poles[i].top.x, poles[i].top.y, poles[i].top.width, poles[i].top.height, GREEN);
+        if (poles[i].active){
+            DrawRectangle(poles[i].bot.x, poles[i].bot.y, poles[i].bot.width, poles[i].bot.height, GREEN);
+            DrawRectangle(poles[i].top.x, poles[i].top.y, poles[i].top.width, poles[i].top.height, GREEN);
         }
     }
+}
+
+void ResetGame(void){
+
+    player.x = SCREEN_WIDTH / 2;
+    player.y = SCREEN_HEIGHT / 2;
+    pause = false;
+    gameOver = false;
+    CanApplyGravity = true;
+    score = 0;
+
+    InitPoles();
+
 }
