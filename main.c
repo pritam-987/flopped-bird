@@ -1,5 +1,9 @@
 #include "include/raylib.h"
+#include <time.h>
 
+#define SCREEN_WIDTH 800
+#define SCREEN_HEIGHT 600
+#define GAP 180
 
 typedef struct{
     int x;
@@ -7,27 +11,46 @@ typedef struct{
     float radius;
 }Circle;
 
+typedef struct{
+    Rectangle top;
+    Rectangle bot;
+    bool active;
+}Pole ;
+
+bool pause = true;
+float gravity = 5.6f;
+bool gameOver = false;
+int score = 0;
+
+Pole poles[10]= {0};
+
+void InitPoles(void);
+void DrawPoles(void);
 
 int main(void){
 
-    const int screenWidth = 800;
-    const int screenHeight = 600;
-    bool pause = true;
-    float gravity = 5.6f;
-
-    Circle player = {
-        .x = 10, .y = 10, .radius = 10
-    };
+    SetRandomSeed((unsigned) time(NULL));
     
-    InitWindow(screenWidth, screenHeight, "Flopped bird");
+    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Flopped bird");
     
     SetTargetFPS(60);
 
+    InitPoles();
+
+    Circle player = {
+        .radius = 10,
+    };
+
+    player.x = player.radius + (SCREEN_WIDTH / 2.0f);
+    player.y = player.radius + (SCREEN_HEIGHT / 2.0f);
 
     while (!WindowShouldClose()) {
 
         //Update
-        if (IsKeyDown(KEY_ENTER)){
+        float dt = GetFrameTime();
+        
+
+        if (IsKeyPressed(KEY_ENTER)){
             if (pause) {
                 pause = false; 
             }
@@ -37,22 +60,76 @@ int main(void){
         } 
         
         if (!pause) {
-            player.y += gravity; 
+            player.y += gravity ; 
             if (IsKeyDown(KEY_SPACE)) player.y -= 11.2f;
-        }
 
+            for (int i = 0; i < 10; i++){
+                    poles[i].bot.x -= 1;
+                    poles[i].top.x -= 1;
+
+                    int height = GetRandomValue(100, 379);
+                    
+                    if (poles[i].bot.x + poles[i].bot.width < 0){
+                        int x = SCREEN_WIDTH + 150;
+
+                        poles[i].bot.x = x;
+                        poles[i].bot.y = height + 150;
+                        poles[i].bot.height = SCREEN_HEIGHT - (height + 150);
+
+                        poles[i].top.x = x;
+                        poles[i].top.y = 0;
+                        poles[i].top.height = height;
+                    }
+
+                    if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].top)) gameOver = true;
+                    if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].bot)) gameOver = true;
+                    if ( player. x + player.radius > poles[i].bot.x + poles[i].bot.width) score ++;
+                }
+            }
 
         //draw 
         BeginDrawing();
             ClearBackground(RAYWHITE);
-            DrawCircle(player.x, player.y, player.radius, BLUE);
 
-            for (int i = 0; i < 100; i++){
-                DrawRectangle(i, 100, 10,100, GREEN);
+
+            DrawPoles();
+            DrawCircle(player.x, player.y, player.radius, BLUE);
+            if (pause){
+                DrawText("paused", 10, 10, 30, GREEN);
+            }
+            if (gameOver){
+                DrawText("game over", 60, 10, 30, GREEN);
         }
+            
 
         EndDrawing();
     }
 
     return 0;
+}
+void InitPoles(void){
+
+    for (int i = 0; i < 10; i++){
+            int height = GetRandomValue(100, 379);
+
+            poles[i].bot = (Rectangle){
+                SCREEN_WIDTH + (i*GAP),
+                height + 150,
+                20, SCREEN_HEIGHT - (height + 150)
+            };
+            poles[i].top = (Rectangle){
+                SCREEN_WIDTH + (i*GAP),
+                0,
+                20, height
+            };
+           poles[i].active = true;
+        }
+    }
+void DrawPoles(void){
+    for (int i = 0; i < 10; i++){
+            if (poles[i].active){
+                DrawRectangle(poles[i].bot.x, poles[i].bot.y, poles[i].bot.width, poles[i].bot.height, GREEN);
+                DrawRectangle(poles[i].top.x, poles[i].top.y, poles[i].top.width, poles[i].top.height, GREEN);
+        }
+    }
 }
