@@ -1,6 +1,10 @@
 #include "include/raylib.h"
-#include <stdbool.h>
 #include <time.h>
+
+
+#ifdef PLATFORM_WEB
+    #include <emscripten/emscripten.h>
+#endif /* ifdef PLATFORM_WEB */
 
 #define SCREEN_WIDTH 800
 #define SCREEN_HEIGHT 600
@@ -34,6 +38,9 @@ Pole poles[10]= {0};
 void InitPoles(void);
 void DrawPoles(void);
 void ResetGame(void);
+void UpdateGame(void);
+void DrawGame(void);
+void RunGame(void);
 
 int main(void){
 
@@ -42,98 +49,24 @@ int main(void){
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Flopped bird");
     
     SetTargetFPS(60);
-
     InitPoles();
-
 
     player.x = player.radius + (SCREEN_WIDTH / 2.0f);
     player.y = player.radius + (SCREEN_HEIGHT / 2.0f);
 
-    while (!WindowShouldClose()) {
-
-        //Update
-        float dt = GetFrameTime();
-        
-
-        if (IsKeyPressed(KEY_ENTER)){
-            if (pause) {
-                pause = false; 
-            }
-            else {
-                pause = true;
-            }
-        } 
-        
-        if (!pause) {
-            if (CanApplyGravity) player.y += gravity ; 
-            if (IsKeyDown(KEY_SPACE)) player.y -= 11.2f;
-
-            for (int i = 0; i < 10; i++){
-                poles[i].bot.x -= 1;
-                poles[i].top.x -= 1;
-
-                int height = GetRandomValue(100, 379);
-                
-                if (poles[i].bot.x + poles[i].bot.width < 0){
-                    int x = SCREEN_WIDTH + 150;
-
-                    poles[i].bot.x = x;
-                    poles[i].bot.y = height + 150;
-                    poles[i].bot.height = SCREEN_HEIGHT - (height + 150);
-
-                    poles[i].top.x = x;
-                    poles[i].top.y = 0;
-                    poles[i].top.height = height;
-                }
-
-                if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].top)) gameOver = true;
-                if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].bot)) gameOver = true;
-            }
-            for (int i=0; i < 10; i++){
-                if ((poles[i].bot.x < player.x) && poles[i].canCount) {
-                    score ++;
-                    poles[i].canCount = false;
-                }
-            }
-            
+    #ifdef PLATFORM_WEB
+        emscripten_set_main_loop(RunGame, 0, 1); 
+    #else 
+        while (!WindowShouldClose()) {
+            RunGame();
         }
 
-        if (gameOver){
-            pause = true;
-            CanApplyGravity = true;
-
-            if (IsKeyDown(KEY_R)) {
-                ResetGame();
-            }
-        }
-
-
-        //draw 
-        BeginDrawing();
-        ClearBackground(RAYWHITE);
-
-
-        DrawPoles();
-        DrawCircle(player.x, player.y, player.radius, BLUE);
-        if (!gameOver)
-        if (pause){
-            DrawText("paused", 10, 10, 30, GREEN);
-        }
-        if (gameOver){
-            DrawText("game over", 60, 10, 30, GREEN);
-        }
-
-        if (!pause && !gameOver) {
-            DrawText(TextFormat("%i", score), 60, 10, 30, GREEN);
-        }
-        
-
-        EndDrawing();
-    }
-
-    return 0;
-
+    #endif
+        return 0;
 }
+
+
+
 
 void InitPoles(void){
 
@@ -176,4 +109,100 @@ void ResetGame(void){
 
     InitPoles();
 
+}
+
+void UpdateGame(void){
+
+
+        //Update
+        float dt = GetFrameTime();
+        
+
+        if (IsKeyPressed(KEY_ENTER)){
+            if (pause) {
+                pause = false; 
+            }
+            else {
+                pause = true;
+            }
+        } 
+        
+        if (!pause) {
+            if (CanApplyGravity) player.y += gravity ; 
+            if (IsKeyDown(KEY_SPACE)) player.y -= 11.2f;
+
+            for (int i = 0; i < 10; i++){
+                poles[i].bot.x -= 1;
+                poles[i].top.x -= 1;
+
+                int height = GetRandomValue(100, 379);
+                
+                if (poles[i].bot.x + poles[i].bot.width < 0){
+                    int x = SCREEN_WIDTH + 150;
+
+                    poles[i].bot.x = x;
+                    poles[i].bot.y = height + 150;
+                    poles[i].bot.height = SCREEN_HEIGHT - (height + 150);
+
+                    poles[i].top.x = x;
+                    poles[i].top.y = 0;
+                    poles[i].top.height = height;
+                }
+
+                if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].top)) gameOver = true;
+                if (CheckCollisionCircleRec((Vector2){player.x, player.y}, player.radius, poles[i].bot)) gameOver = true;
+                if (player.y <=player.radius ) gameOver = true;
+                if (player.y + player.radius >= SCREEN_HEIGHT ) gameOver = true;
+                if (score >= 10){
+                    poles[i].bot.x -= 2;
+                    poles[i].top.x -= 2;
+                }
+            }
+            for (int i=0; i < 10; i++){
+                if ((poles[i].bot.x < player.x) && poles[i].canCount) {
+                    score ++;
+                    poles[i].canCount = false;
+                }
+            }
+            
+        }
+
+        if (gameOver){
+            pause = true;
+            CanApplyGravity = true;
+
+            if (IsKeyDown(KEY_R)) {
+                ResetGame();
+            }
+        }
+    }
+
+
+void DrawGame(void){
+        //draw 
+        BeginDrawing();
+        ClearBackground(RAYWHITE);
+
+
+        DrawPoles();
+        DrawCircle(player.x, player.y, player.radius, BLUE);
+        if (!gameOver)
+        if (pause){
+            DrawText("paused", 10, 10, 30, RED);
+        }
+        if (gameOver){
+            DrawText("game over", (SCREEN_WIDTH / 2) - 30, (SCREEN_HEIGHT / 2), 30, BLACK);
+        }
+
+        if (!pause && !gameOver) {
+            DrawText(TextFormat("%i", score), 60, 10, 30, BLUE);
+        }
+        
+
+        EndDrawing();
+
+}
+void RunGame(void){
+    UpdateGame();
+    DrawGame();
 }
