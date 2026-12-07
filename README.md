@@ -14,5 +14,5 @@ https://pritam-is-a-rockstar.itch.io/flooppy-bird
 ## controls
 
 - Use SPACE for moving the player.
-- Press P to pause/unpause the game.
+- Press ENTER to pause/unpause the game.
 - Play in full screen.
