@@ -2,6 +2,9 @@ WEB_INC := deps/web/include
 WEB_LIB := deps/web/lib
 WEB_SHELL := external/raylib/src/shell.html
 CMAKE := $(shell command -v cmake)
+WEB_SOUND_FLAGS := -sFORCE_FILESYSTEM=1 \
+  --preload-file audio/jump.wav@audio/jump.wav \
+  --preload-file audio/music.wav@audio/music.wav 
 
 .PHONY: default web web-lib serve-web clean-web
 
@@ -22,6 +25,7 @@ web: web-lib
 		-s ALLOW_MEMORY_GROWTH=1 \
 		-s EXPORTED_RUNTIME_METHODS=ccall \
 		-s MINIFY_HTML=0 \
+		$(WEB_SOUND_FLAGS) \
 		--shell-file $(WEB_SHELL)
 
 web-lib:

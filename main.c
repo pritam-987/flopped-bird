@@ -21,19 +21,24 @@ typedef struct{
     Rectangle bot;
     bool active;
     bool canCount;
-}Pole ;
+}Pole;
 
 bool pause = true;
 bool CanApplyGravity = true;
+bool canPlayJump;
 float gravity = 5.6f;
 bool gameOver = false;
 int score = 0;
+int highScore = 0;
 
 Circle player = {
     .radius = 10,
 };
 
 Pole poles[10]= {0};
+Sound jump;
+Music music;
+
 
 void InitPoles(void);
 void DrawPoles(void);
@@ -47,12 +52,20 @@ int main(void){
     SetRandomSeed((unsigned) time(NULL));
     
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Flopped bird");
-    
     SetTargetFPS(60);
+    InitAudioDevice();
+
     InitPoles();
 
     player.x = player.radius + (SCREEN_WIDTH / 2.0f);
     player.y = player.radius + (SCREEN_HEIGHT / 2.0f);
+
+    jump = LoadSound("audio/jump.wav") ;
+    music = LoadMusicStream("audio/music.wav");
+
+    PlayMusicStream(music);
+    SetSoundVolume(jump, 0.4 );
+    SetMusicVolume(music, 0.4);
 
     #ifdef PLATFORM_WEB
         emscripten_set_main_loop(RunGame, 0, 1); 
@@ -60,6 +73,10 @@ int main(void){
         while (!WindowShouldClose()) {
             RunGame();
         }
+        UnloadSound(jump);
+        UnloadMusicStream(music);
+        CloseAudioDevice();
+        CloseWindow();
 
     #endif
         return 0;
@@ -69,6 +86,7 @@ int main(void){
 
 
 void InitPoles(void){
+
 
     for (int i = 0; i < 10; i++){
             int height = GetRandomValue(100, 379);
@@ -129,7 +147,15 @@ void UpdateGame(void){
         
         if (!pause) {
             if (CanApplyGravity) player.y += gravity ; 
-            if (IsKeyDown(KEY_SPACE)) player.y -= 11.2f;
+            if (IsKeyDown(KEY_SPACE)) {
+            player.y -= 11.2f;
+            canPlayJump = true;
+            }
+            
+            if (canPlayJump) {
+            PlaySound(jump);
+            canPlayJump = false;
+            }
 
             for (int i = 0; i < 10; i++){
                 poles[i].bot.x -= 1;
@@ -165,6 +191,8 @@ void UpdateGame(void){
                 }
             }
             
+            if (score >= highScore) highScore = score;
+            
         }
 
         if (gameOver){
@@ -175,34 +203,37 @@ void UpdateGame(void){
                 ResetGame();
             }
         }
-    }
+}
 
 
 void DrawGame(void){
         //draw 
-        BeginDrawing();
-        ClearBackground(RAYWHITE);
+    BeginDrawing();
+    ClearBackground(RAYWHITE);
 
 
-        DrawPoles();
-        DrawCircle(player.x, player.y, player.radius, BLUE);
-        if (!gameOver)
-        if (pause){
-            DrawText("paused", 10, 10, 30, RED);
-        }
-        if (gameOver){
-            DrawText("game over", (SCREEN_WIDTH / 2) - 30, (SCREEN_HEIGHT / 2), 30, BLACK);
-        }
+    DrawPoles();
+    DrawCircle(player.x, player.y, player.radius, BLUE);
+    if (!gameOver)
+    if (pause){
+        DrawText("paused", 10, 10, 30, RED);
+    }
+    if (gameOver){
+        DrawText("game over", (SCREEN_WIDTH / 2) - 80, (SCREEN_HEIGHT / 2), 30, BLACK);
+        DrawText("Press r to reset game", (SCREEN_WIDTH / 2) - 160 , (SCREEN_HEIGHT / 2) + 30, 30, BLACK);
+        DrawText(TextFormat("high score: %i", highScore), (SCREEN_WIDTH / 2) - 160 , (SCREEN_HEIGHT / 2) + 60, 30, BLACK);
+    }
 
-        if (!pause && !gameOver) {
-            DrawText(TextFormat("%i", score), 60, 10, 30, BLUE);
-        }
-        
+    if (!pause && !gameOver) {
+        DrawText(TextFormat("%i", score), 60, 10, 30, BLUE);
+    }
 
-        EndDrawing();
+
+    EndDrawing();
 
 }
 void RunGame(void){
+    UpdateMusicStream(music);
     UpdateGame();
     DrawGame();
 }
