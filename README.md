@@ -16,3 +16,21 @@ https://pritam-is-a-rockstar.itch.io/flooppy-bird
 - Use SPACE for moving the player.
 - Press ENTER to pause/unpause the game.
 - Play in full screen.
+
+## Getting Started
+
+### Dependencies
+* Linux
+* make
+* gcc
+
+### Executing program
+
+* How to run the program
+```
+git clone https://github.com/pritam-987/flopped-bird.git
+cd flopped-bird
+```
+
+## License
+MIT
