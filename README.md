@@ -31,6 +31,11 @@ https://pritam-is-a-rockstar.itch.io/flooppy-bird
 git clone https://github.com/pritam-987/flopped-bird.git
 cd flopped-bird
 ```
+* run
+```
+make 
+./main
+```
 
 ## License
 MIT
